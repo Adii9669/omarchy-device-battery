@@ -1,5 +1,7 @@
 # Device Battery
 
+![Device Battery preview](preview.png)
+
 An Omarchy shell bar widget that shows the battery level of connected
 peripherals over Bluetooth, a 2.4 GHz receiver/dongle, or USB.
 
