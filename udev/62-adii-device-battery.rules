@@ -1,0 +1,6 @@
+# Allow the logged-in desktop user to send read-only battery queries to
+# supported 2.4 GHz keyboard and mouse receivers over hidraw.
+# Sorted before 73-seat-late.rules so uaccess grants the active session ACL.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="fa09", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="fb40", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="a8a5", ATTRS{idProduct}=="2255", MODE="0660", TAG+="uaccess"

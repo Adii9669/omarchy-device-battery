@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "id": "adii.device-battery",
+  "name": "Device Battery",
+  "version": "1.1.0",
+  "author": "adii",
+  "description": "Battery levels of connected Bluetooth, 2.4 GHz dongle, and USB devices",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Device Battery",
+    "description": "Battery levels of connected Bluetooth, 2.4 GHz dongle, and USB devices",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "hideWhenEmpty": true,
+      "maxBarDevices": 2,
+      "lowThreshold": 20,
+      "refreshInterval": 15,
+      "useSolaar": true,
+      "dongleInterval": 300
+    },
+    "schema": [
+      {
+        "key": "hideWhenEmpty",
+        "type": "boolean",
+        "label": "Hide when nothing is connected",
+        "defaultValue": true
+      },
+      {
+        "key": "maxBarDevices",
+        "type": "integer",
+        "label": "Devices shown in the bar",
+        "min": 1,
+        "max": 4,
+        "step": 1,
+        "defaultValue": 2
+      },
+      {
+        "key": "lowThreshold",
+        "type": "integer",
+        "label": "Low battery threshold (%)",
+        "min": 5,
+        "max": 50,
+        "step": 5,
+        "defaultValue": 20
+      },
+      {
+        "key": "refreshInterval",
+        "type": "integer",
+        "label": "Refresh interval (seconds)",
+        "min": 5,
+        "max": 300,
+        "step": 5,
+        "defaultValue": 15
+      },
+      {
+        "key": "dongleInterval",
+        "type": "integer",
+        "label": "Wireless receiver refresh interval (seconds)",
+        "description": "How often to ask supported 2.4 GHz receivers for battery. Longer intervals let keyboards and mice sleep.",
+        "min": 30,
+        "max": 900,
+        "step": 30,
+        "defaultValue": 300
+      },
+      {
+        "key": "useSolaar",
+        "type": "boolean",
+        "label": "Read precise Logitech percentages from Solaar when installed",
+        "description": "Runs solaar show at most every five minutes to replace coarse level-only readings from 2.4 GHz receivers.",
+        "defaultValue": true
+      }
+    ]
+  },
+  "license": "MIT"
+}
