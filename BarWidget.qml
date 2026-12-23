@@ -333,9 +333,10 @@ BarWidget {
 
   // Ask the supported 2.4 GHz receivers for their battery over hidraw. The
   // helper only sends read-only battery queries and returns one JSON object.
+  // timeout is an outer watchdog in case the helper or a receiver wedges.
   Process {
     id: dongleProc
-    command: ["python3", root.dongleScript]
+    command: ["timeout", "-k", "2", "15", "python3", root.dongleScript]
     stdout: StdioCollector {
       id: dongleOutput
       waitForEnd: true

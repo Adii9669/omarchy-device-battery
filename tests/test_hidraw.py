@@ -2,9 +2,13 @@
 """Protocol frame tests for hidraw_battery.py (no hardware required)."""
 
 import importlib.util
+import os
+import select
 import sys
+import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 def load_helper():
@@ -108,6 +112,35 @@ class YjxFrames(unittest.TestCase):
         self.assertIsNone(H.yjx_decode(frame("aa30a52e0a00000000")))
         self.assertIsNone(H.yjx_decode(frame("aa30a52e0a00000065")))
         self.assertIsNone(H.yjx_decode(b""))
+
+
+class DrainBound(unittest.TestCase):
+    def test_stops_at_byte_limit_on_a_chatty_device(self):
+        read_fd, write_fd = os.pipe()
+        try:
+            os.write(write_fd, b"x" * (H.DRAIN_LIMIT_BYTES + 512))
+            os.set_blocking(read_fd, False)
+            H._drain(read_fd, time.monotonic() + 5)
+            ready, _, _ = select.select([read_fd], [], [], 0)
+            self.assertTrue(ready)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_checks_deadline_before_reading(self):
+        with mock.patch.object(H.select, "select", return_value=([0], [], [])), \
+                mock.patch.object(H.os, "read", return_value=b"x" * 256) as read:
+            H._drain(0, time.monotonic() - 1)
+        read.assert_not_called()
+
+    def test_deadline_bounds_constant_reads(self):
+        # A device that stays readable forever is cut off at the deadline,
+        # long before the byte limit.
+        with mock.patch.object(H.select, "select", return_value=([0], [], [])), \
+                mock.patch.object(H.os, "read", return_value=b"x" * 256) as read, \
+                mock.patch.object(H.time, "monotonic", side_effect=[0.0, 0.25, 0.5, 0.75, 1.0]):
+            H._drain(0, 1.0, limit=100000)
+        self.assertEqual(read.call_count, 4)
 
 
 if __name__ == "__main__":

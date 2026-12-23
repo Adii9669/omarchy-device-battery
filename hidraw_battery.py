@@ -49,6 +49,10 @@ COMPX_RESEND_S = 1.3
 
 YJX_CMD_BATTERY = 0x30
 YJX_LEN = 64
+YJX_ATTEMPT_S = 0.7
+YJX_DEADLINE_S = YJX_ATTEMPT_S * 2
+
+DRAIN_LIMIT_BYTES = 4096
 
 
 # ---- protocol frames -------------------------------------------------------
@@ -197,17 +201,22 @@ def find_receivers(sys_hidraw_dir=SYS_HIDRAW_DIR):
 
 # ---- hidraw I/O ------------------------------------------------------------
 
-def _drain(fd):
-    while True:
+def _drain(fd, deadline, limit=DRAIN_LIMIT_BYTES):
+    """Discard stale input without letting a chatty device keep us here."""
+    drained = 0
+    while drained < limit:
+        if time.monotonic() >= deadline:
+            return
         try:
             ready, _, _ = select.select([fd], [], [], 0)
             if not ready:
                 return
-            data = os.read(fd, 256)
+            data = os.read(fd, min(256, limit - drained))
             if not data:
                 return
         except (BlockingIOError, InterruptedError, OSError):
             return
+        drained += len(data)
 
 
 def _read_frame(fd, timeout):
@@ -227,8 +236,8 @@ def _read_frame(fd, timeout):
 def query_compx(path):
     fd = os.open(path, os.O_RDWR | os.O_NONBLOCK)
     try:
-        _drain(fd)
         deadline = time.monotonic() + COMPX_DEADLINE_S
+        _drain(fd, deadline)
         next_send = time.monotonic()
         sent = 0
         while True:
@@ -252,12 +261,16 @@ def query_compx(path):
 def query_yjx(path):
     fd = os.open(path, os.O_RDWR | os.O_NONBLOCK)
     try:
-        _drain(fd)
+        deadline = time.monotonic() + YJX_DEADLINE_S
+        _drain(fd, deadline)
         for variant in (0, 1):
+            now = time.monotonic()
+            if now >= deadline:
+                break
             os.write(fd, yjx_request(variant))
-            deadline = time.monotonic() + 0.7
+            attempt_deadline = min(deadline, now + YJX_ATTEMPT_S)
             while True:
-                remaining = deadline - time.monotonic()
+                remaining = attempt_deadline - time.monotonic()
                 if remaining <= 0:
                     break
                 frame = _read_frame(fd, remaining)
